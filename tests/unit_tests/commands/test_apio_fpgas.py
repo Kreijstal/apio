@@ -22,6 +22,17 @@ CUSTOM_FPGAS = """
       "type": "hx8k",
       "package": "tq144:4k"
     }
+  },
+  "custom-xc7a200t-sbg484": {
+    "part-num": "XC7A200TSBG484-1",
+    "arch": "xilinx",
+    "size": "200t",
+    "xilinx-params": {
+      "yosys-family": "xc7",
+      "chipdb": "xc7a200tsbg484-1",
+      "prjxray-db": "artix7",
+      "part-yaml": "xc7a200tsbg484-1"
+    }
   }
 }
 """
@@ -73,8 +84,10 @@ def test_custom_fpga(apio_runner: ApioRunner):
         assert "Loading custom 'fpgas.jsonc'" in result.output
         assert "gw1nz-lv1qn48c6-i5" in result.output
         assert "custom-ice40hx4k-bg121" in result.output
+        assert "custom-xc7a200t-sbg484" in result.output
         assert "ice40hx4k-tq144-8k" in result.output
         assert "CUSTOM-ICE40HX4K-BG121" in result.output
+        assert "XC7A200TSBG484-1" in result.output
 
         # -- Execute "apio fpgas --docs". It should not include the
         # -- customization.
@@ -85,5 +98,6 @@ def test_custom_fpga(apio_runner: ApioRunner):
         assert "Loading custom 'fpgas.jsonc'" not in result.output
         assert "gw1nz-lv1qn48c6-i5" in result.output
         assert "custom-ice40hx4k-bg121" not in result.output
+        assert "custom-xc7a200t-sbg484" not in result.output
         assert "ice40hx4k-tq144-8k" in result.output
         assert "CUSTOM-ICE40HX4K-BG121" not in result.output

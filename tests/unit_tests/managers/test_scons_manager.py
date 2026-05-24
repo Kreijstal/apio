@@ -5,6 +5,7 @@ Tests of the scons manager scons.py
 from google.protobuf import text_format
 from tests.conftest import ApioRunner
 from apio.common.proto.apio_pb2 import (
+    ApioArch,
     SconsParams,
     Verbosity,
     TargetParams,
@@ -32,6 +33,41 @@ TEST_APIO_INI_DICT = {
         "verilator-extra-options": "-Wno-fatal",
     }
 }
+
+TEST_XILINX_APIO_INI_DICT = {
+    "[env:default]": {
+        "board": "custom-xilinx-board",
+        "top-module": "main",
+    }
+}
+
+TEST_XILINX_BOARDS = """
+{
+  "custom-xilinx-board": {
+    "description": "Custom Xilinx board",
+    "fpga-id": "custom-xc7a200t-sbg484",
+    "programmer": {
+      "id": "iceprog"
+    }
+  }
+}
+"""
+
+TEST_XILINX_FPGAS = """
+{
+  "custom-xc7a200t-sbg484": {
+    "part-num": "XC7A200TSBG484-1",
+    "arch": "xilinx",
+    "size": "200t",
+    "xilinx-params": {
+      "yosys-family": "xc7",
+      "chipdb": "xc7a200tsbg484-1",
+      "prjxray-db": "artix7",
+      "part-yaml": "xc7a200tsbg484-1"
+    }
+  }
+}
+"""
 
 # -- The non determinisitc values marked with TBD are patched by the test
 # -- at runtime.
@@ -186,3 +222,38 @@ def test_explicit_params(apio_runner: ApioRunner):
 
         # -- Compare actual to expected values.
         assert str(scons_params) == str(expected)
+
+
+def test_xilinx_params(apio_runner: ApioRunner):
+    """Tests construct_scons_params() with a Xilinx openXC7 FPGA."""
+
+    with apio_runner.in_sandbox() as sb:
+
+        # -- Setup a Scons object with a custom Xilinx board and FPGA.
+        sb.write_file("boards.jsonc", TEST_XILINX_BOARDS)
+        sb.write_file("fpgas.jsonc", TEST_XILINX_FPGAS)
+        sb.write_apio_ini(TEST_XILINX_APIO_INI_DICT)
+        apio_ctx = ApioContext(
+            project_policy=ProjectPolicy.PROJECT_REQUIRED,
+            remote_config_policy=RemoteConfigPolicy.CACHED_OK,
+            packages_policy=PackagesPolicy.ENSURE_PACKAGES,
+        )
+        scons = SConsManager(apio_ctx)
+
+        # -- Get the actual value.
+        scons_params = scons.construct_scons_params()
+
+        # -- Compare the Xilinx specific values.
+        assert scons_params.arch == ApioArch.XILINX
+        assert scons_params.fpga_info.fpga_id == "custom-xc7a200t-sbg484"
+        assert scons_params.fpga_info.part_num == "XC7A200TSBG484-1"
+        assert scons_params.fpga_info.size == "200t"
+        assert scons_params.fpga_info.xilinx_params.yosys_family == "xc7"
+        assert (
+            scons_params.fpga_info.xilinx_params.chipdb == "xc7a200tsbg484-1"
+        )
+        assert scons_params.fpga_info.xilinx_params.prjxray_db == "artix7"
+        assert (
+            scons_params.fpga_info.xilinx_params.part_yaml
+            == "xc7a200tsbg484-1"
+        )

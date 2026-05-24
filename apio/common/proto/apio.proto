@@ -22,6 +22,7 @@ enum ApioArch {
   ICE40 = 1;
   ECP5 = 2;
   GOWIN = 3;
+  XILINX = 4;
 }
 
 enum TerminalMode {
@@ -54,6 +55,15 @@ message GowinFpgaParams {
   required string packer_device = 3;
 }
 
+// Xilinx 7-series specific fpga attributes.
+// Matches definition file fpgas.jsonc.
+message XilinxFpgaParams {
+  required string yosys_family = 1;
+  required string chipdb = 2;
+  required string prjxray_db = 3;
+  required string part_yaml = 4;
+}
+
 // General fpga info.
 // Matches definition file fpgas.jsonc.
 message FpgaInfo {
@@ -66,6 +76,7 @@ message FpgaInfo {
     Ice40FpgaParams ice40_params = 10;
     Ecp5FpgaParams ecp5_params = 11;
     GowinFpgaParams gowin_params = 12;
+    XilinxFpgaParams xilinx_params = 13;
   }
 }
 
